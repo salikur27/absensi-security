@@ -2482,6 +2482,96 @@ async function hapusHariLibur(tanggal) {
   document.addEventListener("DOMContentLoaded", function () {
     setTimeout(cekTampilTombolBpjs, 800);
   });
+    function isAkunBendaharaBpjs() {
+    var u = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
+    if (!u || Object.keys(u).length === 0) {
+      try {
+        u = JSON.parse(localStorage.getItem("sec_user") || "{}");
+      } catch (e) {
+        u = {};
+      }
+    }
+    var teks = JSON.stringify(u).toLowerCase();
+    return teks.indexOf("bendahara") !== -1;
+  }
+
+  async function muatVerifikasiBpjsBendahara() {
+    var lama = document.getElementById("cardVerifikasiBpjs");
+    if (!isAkunBendaharaBpjs()) {
+      if (lama) lama.remove();
+      return;
+    }
+
+    var wadah = document.getElementById("tab-admin") || document.body;
+    if (!lama) {
+      lama = document.createElement("div");
+      lama.id = "cardVerifikasiBpjs";
+      lama.style.cssText = "background:#fff; color:#1e293b; border:1px solid #cbd5e1; border-radius:12px; padding:14px; margin:12px 0; box-shadow:0 2px 8px rgba(0,0,0,.06);";
+      if (wadah === document.body) {
+        wadah.insertBefore(lama, wadah.firstChild);
+      } else {
+        wadah.insertBefore(lama, wadah.firstChild);
+      }
+    }
+
+    lama.innerHTML = '<div style="font-size:13px; font-weight:bold;">Verifikasi Kwitansi BPJS (Bendahara)</div><div style="font-size:12px; color:#64748b; margin-top:4px;">Memuat daftar pengajuan...</div>';
+
+    try {
+      var json = await apiCall({ action: "get_kwitansi_bpjs" });
+      if (!json || json.status !== "success") {
+        lama.innerHTML = '<div style="font-size:12px; color:#dc2626;">Gagal memuat data BPJS.</div>';
+        return;
+      }
+
+      var list = json.data || [];
+      if (list.length === 0) {
+        lama.innerHTML = '<div style="font-size:13px; font-weight:bold;">Verifikasi Kwitansi BPJS (Bendahara)</div><div style="font-size:12px; color:#64748b; margin-top:4px;">Belum ada pengajuan kwitansi BPJS.</div>';
+        return;
+      }
+
+      var html = '<div style="font-size:13px; font-weight:bold; margin-bottom:8px;">Verifikasi Kwitansi BPJS (Bendahara)</div>';
+      list.forEach(function (item) {
+        var warna = item.status === "DISETUJUI" ? "#059669" : (item.status === "DITOLAK" ? "#dc2626" : "#d97706");
+        html +=
+          '<div style="border-top:1px solid #e2e8f0; padding:8px 0; font-size:12px;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+              '<b>' + item.nama + ' (' + item.periode + ')</b>' +
+              '<span style="font-weight:bold; color:' + warna + ';">' + item.status + '</span>' +
+            '</div>' +
+            '<div style="color:#475569; margin:2px 0 6px;">No. BPJS: ' + (item.no_bpjs || "-") + ' • Subsidi Rp ' + Number(item.nominal || 100000).toLocaleString("id-ID") + '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              '<a href="' + item.link + '" target="_blank" style="padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; color:#0f172a; text-decoration:none; background:#f8fafc;">Lihat Foto</a>' +
+              (item.status === "MENUNGGU"
+                ? '<button type="button" onclick="prosesBpjsBendahara(' + item.row + ', \'DISETUJUI\')" style="padding:5px 10px; border-radius:6px; border:none; background:#059669; color:#fff; font-weight:bold;">Disetujui</button>' +
+                  '<button type="button" onclick="prosesBpjsBendahara(' + item.row + ', \'DITOLAK\')" style="padding:5px 10px; border-radius:6px; border:none; background:#dc2626; color:#fff; font-weight:bold;">Ditolak</button>'
+                : '') +
+            '</div>' +
+          '</div>';
+      });
+      lama.innerHTML = html;
+    } catch (err) {
+      lama.innerHTML = '<div style="font-size:12px; color:#dc2626;">Error memuat verifikasi BPJS.</div>';
+    }
+  }
+
+  async function prosesBpjsBendahara(row, keputusan) {
+    if (!confirm("Ubah status kwitansi baris " + row + " menjadi " + keputusan + "?")) return;
+    try {
+      var json = await apiCall({
+        action: "proses_kwitansi_bpjs",
+        row: row,
+        keputusan: keputusan
+      });
+      alert(json.message);
+      if (json.status === "success") muatVerifikasiBpjsBendahara();
+    } catch (err) {
+      alert("Gagal memproses keputusan BPJS.");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    setTimeout(muatVerifikasiBpjsBendahara, 1100);
+  });
 </script>
 </body>
 </html>
