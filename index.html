@@ -310,6 +310,9 @@
           </div>
         </div>
         <button onclick="window.print()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl text-xs shadow">📄 CETAK / SIMPAN SLIP GAJI (PDF)</button>
+      <button id="btnKwitansiBpjs" type="button" onclick="bukaModalBpjs()" style="display:none;">
+  🧾 Kwitansi BPJS
+</button>
       </div>
 
             <div id="tab-admin" class="hidden space-y-3">
@@ -841,6 +844,7 @@
         currentUser = res.user;
         localStorage.setItem("sec_user", JSON.stringify(currentUser));
         tampilkanDashboard();
+        cekTampilTombolBpjs();
       } catch (e) {
         hideLoader();
         alert("Gagal login: " + (e && e.message ? e.message : "Periksa koneksi internet."));
@@ -2348,5 +2352,112 @@ async function hapusHariLibur(tanggal) {
     }, 600);
 
   </script>
+<div id="modalBpjs" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; color:#222; border-radius:12px; padding:18px; width:100%; max-width:380px;">
+    <h3 style="margin:0 0 6px;">Upload Kwitansi BPJS</h3>
+    <p style="margin:0 0 12px; font-size:13px; color:#555;">
+      Subsidi flat: <b>Rp 100.000 / bulan</b> (aktif setelah diverifikasi pengurus).
+    </p>
+
+    <label style="font-size:13px;">Periode Bulan</label>
+    <input type="month" id="bpjsPeriode" style="width:100%; padding:8px; margin:4px 0 10px; box-sizing:border-box;">
+
+    <label style="font-size:13px;">Foto / Screenshot Kwitansi</label>
+    <input type="file" id="bpjsFile" accept="image/*" style="width:100%; margin:4px 0 14px;">
+
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button type="button" onclick="tutupModalBpjs()">Batal</button>
+      <button type="button" id="btnKirimBpjs" onclick="kirimKwitansiBpjs()">Kirim</button>
+    </div>
+  </div>
+</div>
+<script>
+  const BPJS_API_URL = API_URL; // ganti jika nama variabel URL Apps Script berbeda
+  function getUserBpjsAktif() {
+    const u = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
+    return {
+      id_anggota: u.id_anggota || u.id || "",
+      nama: u.nama || u.nama_lengkap || ""
+    };
+  }
+
+  async function cekTampilTombolBpjs() {
+    const btn = document.getElementById("btnKwitansiBpjs");
+    if (!btn) return;
+    btn.style.display = "none";
+
+    const u = getUserBpjsAktif();
+    if (!u.id_anggota && !u.nama) return;
+
+    try {
+      const res = await fetch(BPJS_API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "cek_status_bpjs",
+          id_anggota: u.id_anggota,
+          nama: u.nama
+        })
+      });
+      const json = await res.json();
+      if (json.status === "success" && json.status_bpjs === "AKTIF") {
+        btn.style.display = "inline-flex";
+      }
+    } catch (err) {
+      console.error("Gagal cek status BPJS:", err);
+    }
+  }
+
+  function bukaModalBpjs() {
+    const now = new Date();
+    const bulan = String(now.getMonth() + 1).padStart(2, "0");
+    document.getElementById("bpjsPeriode").value = now.getFullYear() + "-" + bulan;
+    document.getElementById("bpjsFile").value = "";
+    document.getElementById("modalBpjs").style.display = "flex";
+  }
+
+  function tutupModalBpjs() {
+    document.getElementById("modalBpjs").style.display = "none";
+  }
+
+  function kirimKwitansiBpjs() {
+    const periode = document.getElementById("bpjsPeriode").value;
+    const file = document.getElementById("bpjsFile").files[0];
+    if (!periode || !file) return alert("Pilih periode bulan dan foto kwitansi dulu.");
+    if (file.size > 3 * 1024 * 1024) return alert("Ukuran foto maksimal 3 MB.");
+
+    const u = getUserBpjsAktif();
+    const btn = document.getElementById("btnKirimBpjs");
+    btn.disabled = true;
+    btn.textContent = "Mengirim...";
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const base64Data = reader.result.split(",")[1];
+        const res = await fetch(BPJS_API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "upload_kwitansi_bpjs",
+            periode: periode,
+            id_anggota: u.id_anggota,
+            nama: u.nama,
+            mime_type: file.type,
+            file_base64: base64Data
+          })
+        });
+        const json = await res.json();
+        alert(json.message);
+        if (json.status === "success") tutupModalBpjs();
+      } catch (err) {
+        alert("Gagal mengirim kwitansi. Coba lagi.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Kirim";
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+</script>
+              
 </body>
 </html>
