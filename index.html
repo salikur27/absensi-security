@@ -310,10 +310,7 @@
           </div>
         </div>
         <button onclick="window.print()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl text-xs shadow">📄 CETAK / SIMPAN SLIP GAJI (PDF)</button>
-      <button id="btnKwitansiBpjs" type="button" onclick="bukaModalBpjs()" style="display:none;">
-  🧾 Kwitansi BPJS
-</button>
-      </div>
+        </div>
 
             <div id="tab-admin" class="hidden space-y-3">
         <div class="bg-white p-4 rounded-2xl shadow-sm border border-emerald-300 space-y-3">
@@ -646,6 +643,7 @@
         <td style="padding:8px 0;"><button onclick="switchTab('jadwal')" id="nav-jadwal" class="text-slate-500 text-[11px] font-bold">📅<br>Jadwal</button></td>
         <td style="padding:8px 0;"><button onclick="switchTab('ajuan')" id="nav-ajuan" class="text-slate-500 text-[11px] font-bold">📝<br>Ajuan</button></td>
         <td style="padding:8px 0;"><button onclick="switchTab('slip')" id="nav-slip" class="text-slate-500 text-[11px] font-bold">💵<br>Slip Gaji</button></td>
+        <td id="tdKwitansiBpjs" style="padding:8px 0; display:none;"><button id="btnKwitansiBpjs" type="button" onclick="bukaModalBpjs()" class="text-slate-500 text-[11px] font-bold">🧾<br>BPJS</button></td>
         <td style="padding:8px 0;"><button onclick="switchTab('admin')" id="nav-admin" class="hidden text-slate-500 text-[11px] font-bold">⚙️<br>Admin</button></td>
         <td style="padding:8px 0;"><button onclick="switchTab('akun')" id="nav-akun" class="text-slate-500 text-[11px] font-bold">🔑<br>PIN</button></td>
       </tr>
@@ -2387,12 +2385,13 @@ function getUserBpjsAktif() {
 }
 
 async function cekTampilTombolBpjs() {
+  const td = document.getElementById("tdKwitansiBpjs");
   const btn = document.getElementById("btnKwitansiBpjs");
   if (!btn) return;
+  if (td) td.style.display = "none";
   btn.style.display = "none";
 
   const u = getUserBpjsAktif();
-  console.log("Cek BPJS user:", u);
   if (!u.id_anggota && !u.nama) return;
 
   try {
@@ -2401,12 +2400,14 @@ async function cekTampilTombolBpjs() {
       id_anggota: u.id_anggota,
       nama: u.nama
     });
-    console.log("Hasil cek BPJS:", json);
     if (json && json.status === "success" && String(json.status_bpjs).trim().toUpperCase() === "AKTIF") {
-      btn.style.display = "inline-flex";
+      if (td) td.style.display = "table-cell";
+      btn.style.display = "inline-block";
+    } else if (json && json.status === "error") {
+      alert("Cek BPJS gagal: " + json.message);
     }
   } catch (err) {
-    console.error("Gagal cek status BPJS:", err);
+    alert("Error koneksi BPJS: " + (err && err.message ? err.message : err));
   }
 }
 
