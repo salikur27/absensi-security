@@ -2610,6 +2610,42 @@ function bukaModalBpjs() {
       });
     }
   }, 800);
+  function isAkunBendaharaSaja() {
+    if (typeof isSuperAdmin === "function" && isSuperAdmin()) return false;
+    var u = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
+    if (!u || Object.keys(u).length === 0) {
+      try {
+        u = JSON.parse(localStorage.getItem("sec_user") || "{}");
+      } catch (e) {
+        u = {};
+      }
+    }
+    return JSON.stringify(u).toLowerCase().indexOf("bendahara") !== -1;
+  }
+
+  setInterval(function () {
+    if (!isAkunBendaharaSaja()) return;
+    var tabAdmin = document.getElementById("tab-admin");
+    if (!tabAdmin) return;
+
+    var kataKunciNonKeuangan = [
+      "absen manual",
+      "koreksi absen",
+      "revisi jadwal",
+      "jadwal kerja",
+      "hari libur",
+      "rolling"
+    ];
+
+    tabAdmin.querySelectorAll("button, section, div.rounded-xl, div.rounded-2xl").forEach(function (el) {
+      if (el.id === "cardVerifikasiBpjs" || el.closest("#cardVerifikasiBpjs")) return;
+      var teks = String(el.textContent || "").trim().toLowerCase();
+      var cocok = kataKunciNonKeuangan.some(function (k) { return teks.indexOf(k) !== -1; });
+      if (cocok && el.tagName === "BUTTON") {
+        el.style.display = "none";
+      }
+    });
+  }, 800);
 
 </script>
 </body>
