@@ -2637,15 +2637,54 @@ function bukaModalBpjs() {
       "rolling"
     ];
 
-    tabAdmin.querySelectorAll("button, section, div.rounded-xl, div.rounded-2xl").forEach(function (el) {
+        var judulKartuDilarang = [
+      "input / koreksi absensi manual",
+      "koreksi absensi manual",
+      "revisi jadwal",
+      "jadwal kerja",
+      "hari libur",
+      "rolling anggota"
+    ];
+
+    tabAdmin.querySelectorAll("div, section").forEach(function (el) {
       if (el.id === "cardVerifikasiBpjs" || el.closest("#cardVerifikasiBpjs")) return;
-      var teks = String(el.textContent || "").trim().toLowerCase();
-      var cocok = kataKunciNonKeuangan.some(function (k) { return teks.indexOf(k) !== -1; });
-      if (cocok && el.tagName === "BUTTON") {
+      if (el.children.length === 0) return;
+
+      var teks = String(el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (teks.length > 1500) return;
+
+      var cocokJudul = judulKartuDilarang.some(function (k) {
+        return teks.indexOf(k) !== -1;
+      });
+      if (!cocokJudul) return;
+
+      if (
+        teks.indexOf("setuju") !== -1 ||
+        teks.indexOf("approve") !== -1 ||
+        teks.indexOf("tolak") !== -1 ||
+        teks.indexOf("verifikasi kwitansi bpjs") !== -1
+      ) {
+        return;
+      }
+
+      if (el.className && /rounded|border|shadow|bg-white/.test(String(el.className))) {
         el.style.display = "none";
       }
     });
-  }, 800);
+
+    tabAdmin.querySelectorAll("div").forEach(function (el) {
+      if (el.children.length === 0) return;
+      var t = String(el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (t.length > 220) return;
+      if (
+        t.indexOf("pengaturan fitur soft loan") !== -1 ||
+        t.indexOf("akses penilaian chief & ketua") !== -1
+      ) {
+        if (el.querySelector("button")) {
+          el.style.display = "none";
+        }
+      }
+    });
 
 </script>
 </body>
