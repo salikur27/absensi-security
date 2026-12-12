@@ -2381,31 +2381,48 @@ async function hapusHariLibur(tanggal) {
     };
   }
 
-  async function cekTampilTombolBpjs() {
-    const btn = document.getElementById("btnKwitansiBpjs");
-    if (!btn) return;
-    btn.style.display = "none";
-
-    const u = getUserBpjsAktif();
-    if (!u.id_anggota && !u.nama) return;
-
+  function getUserBpjsAktif() {
+  let u = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
+  if (!u || Object.keys(u).length === 0) {
     try {
-      const res = await fetch(BPJS_API_URL, {
-        method: "POST",
-        body: JSON.stringify({
-          action: "cek_status_bpjs",
-          id_anggota: u.id_anggota,
-          nama: u.nama
-        })
-      });
-      const json = await res.json();
-      if (json.status === "success" && json.status_bpjs === "AKTIF") {
-        btn.style.display = "inline-flex";
-      }
-    } catch (err) {
-      console.error("Gagal cek status BPJS:", err);
+      u = JSON.parse(localStorage.getItem("sec_user") || "{}");
+    } catch (e) {
+      u = {};
     }
   }
+  return {
+    id_anggota: u.id_anggota || u.id || u.ID || u.idAnggota || u.nik || "",
+    nama: u.nama || u.nama_lengkap || u.Nama || ""
+  };
+}
+
+async function cekTampilTombolBpjs() {
+  const btn = document.getElementById("btnKwitansiBpjs");
+  if (!btn) return;
+  btn.style.display = "none";
+
+  const u = getUserBpjsAktif();
+  console.log("Cek BPJS user:", u);
+  if (!u.id_anggota && !u.nama) return;
+
+  try {
+    const json = await apiCall({
+      action: "cek_status_bpjs",
+      id_anggota: u.id_anggota,
+      nama: u.nama
+    });
+    console.log("Hasil cek BPJS:", json);
+    if (json && json.status === "success" && String(json.status_bpjs).trim().toUpperCase() === "AKTIF") {
+      btn.style.display = "inline-flex";
+    }
+  } catch (err) {
+    console.error("Gagal cek status BPJS:", err);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  setTimeout(cekTampilTombolBpjs, 800);
+});
 
   function bukaModalBpjs() {
     const now = new Date();
