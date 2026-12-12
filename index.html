@@ -2349,7 +2349,28 @@ async function hapusHariLibur(tanggal) {
       }
     }, 600);
 </script>
- <script>
+
+<div id="modalBpjs" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; color:#222; border-radius:12px; padding:18px; width:100%; max-width:380px;">
+    <h3 style="margin:0 0 6px;">Upload Kwitansi BPJS</h3>
+    <p style="margin:0 0 12px; font-size:13px; color:#555;">
+      Subsidi flat: <b>Rp 100.000 / bulan</b> (aktif setelah diverifikasi pengurus).
+    </p>
+
+    <label style="font-size:13px;">Periode Bulan</label>
+    <input type="month" id="bpjsPeriode" style="width:100%; padding:8px; margin:4px 0 10px; box-sizing:border-box;">
+
+    <label style="font-size:13px;">Foto / Screenshot Kwitansi</label>
+    <input type="file" id="bpjsFile" accept="image/*" style="width:100%; margin:4px 0 14px;">
+
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button type="button" onclick="tutupModalBpjs()">Batal</button>
+      <button type="button" id="btnKirimBpjs" onclick="kirimKwitansiBpjs()">Kirim</button>
+    </div>
+  </div>
+</div>
+
+<script>
   function getUserBpjsAktif() {
     var u = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
     if (!u || Object.keys(u).length === 0) {
