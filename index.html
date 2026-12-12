@@ -842,7 +842,7 @@
         currentUser = res.user;
         localStorage.setItem("sec_user", JSON.stringify(currentUser));
         tampilkanDashboard();
-        cekTampilTombolBpjs();
+        if (typeof cekTampilTombolBpjs === "function") cekTampilTombolBpjs();
       } catch (e) {
         hideLoader();
         alert("Gagal login: " + (e && e.message ? e.message : "Periksa koneksi internet."));
@@ -2349,71 +2349,99 @@ async function hapusHariLibur(tanggal) {
       }
     }, 600);
 
-  </script>
-<div id="modalBpjs" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#fff; color:#222; border-radius:12px; padding:18px; width:100%; max-width:380px;">
-    <h3 style="margin:0 0 6px;">Upload Kwitansi BPJS</h3>
-    <p style="margin:0 0 12px; font-size:13px; color:#555;">
-      Subsidi flat: <b>Rp 100.000 / bulan</b> (aktif setelah diverifikasi pengurus).
-    </p>
+ <script>
+  function getUserBpjsAktif() {
+    var u = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
+    if (!u || Object.keys(u).length === 0) {
+      try {
+        u = JSON.parse(localStorage.getItem("sec_user") || "{}");
+      } catch (e) {
+        u = {};
+      }
+    }
+    return {
+      id_anggota: u.id_anggota || u.id || u.ID || u.idAnggota || u.nik || "",
+      nama: u.nama || u.nama_lengkap || u.Nama || ""
+    };
+  }
 
-    <label style="font-size:13px;">Periode Bulan</label>
-    <input type="month" id="bpjsPeriode" style="width:100%; padding:8px; margin:4px 0 10px; box-sizing:border-box;">
+  async function cekTampilTombolBpjs() {
+    var td = document.getElementById("tdKwitansiBpjs");
+    var btn = document.getElementById("btnKwitansiBpjs");
+    if (!btn) return;
+    if (td) td.style.display = "none";
+    btn.style.display = "none";
 
-    <label style="font-size:13px;">Foto / Screenshot Kwitansi</label>
-    <input type="file" id="bpjsFile" accept="image/*" style="width:100%; margin:4px 0 14px;">
+    var u = getUserBpjsAktif();
+    if (!u.id_anggota && !u.nama) return;
 
-    <div style="display:flex; gap:8px; justify-content:flex-end;">
-      <button type="button" onclick="tutupModalBpjs()">Batal</button>
-      <button type="button" id="btnKirimBpjs" onclick="kirimKwitansiBpjs()">Kirim</button>
-    </div>
-  </div>
-</div>
-function getUserBpjsAktif() {
-  let u = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
-  if (!u || Object.keys(u).length === 0) {
     try {
-      u = JSON.parse(localStorage.getItem("sec_user") || "{}");
-    } catch (e) {
-      u = {};
+      var json = await apiCall({
+        action: "cek_status_bpjs",
+        id_anggota: u.id_anggota,
+        nama: u.nama
+      });
+      if (json && json.status === "success" && String(json.status_bpjs).trim().toUpperCase() === "AKTIF") {
+        if (td) td.style.display = "table-cell";
+        btn.style.display = "inline-block";
+      } else if (json && json.status === "error") {
+        alert("Cek BPJS gagal: " + json.message);
+      }
+    } catch (err) {
+      alert("Error koneksi BPJS: " + (err && err.message ? err.message : err));
     }
   }
-  return {
-    id_anggota: u.id_anggota || u.id || u.ID || u.idAnggota || u.nik || "",
-    nama: u.nama || u.nama_lengkap || u.Nama || ""
-  };
-}
 
-async function cekTampilTombolBpjs() {
-  const td = document.getElementById("tdKwitansiBpjs");
-  const btn = document.getElementById("btnKwitansiBpjs");
-  if (!btn) return;
-  if (td) td.style.display = "none";
-  btn.style.display = "none";
-
-  const u = getUserBpjsAktif();
-  if (!u.id_anggota && !u.nama) return;
-
-  try {
-    const json = await apiCall({
-      action: "cek_status_bpjs",
-      id_anggota: u.id_anggota,
-      nama: u.nama
-    });
-    if (json && json.status === "success" && String(json.status_bpjs).trim().toUpperCase() === "AKTIF") {
-      if (td) td.style.display = "table-cell";
-      btn.style.display = "inline-block";
-    } else if (json && json.status === "error") {
-      alert("Cek BPJS gagal: " + json.message);
-    }
-  } catch (err) {
-    alert("Error koneksi BPJS: " + (err && err.message ? err.message : err));
+  function bukaModalBpjs() {
+    var now = new Date();
+    var bulan = String(now.getMonth() + 1).padStart(2, "0");
+    document.getElementById("bpjsPeriode").value = now.getFullYear() + "-" + bulan;
+    document.getElementById("bpjsFile").value = "";
+    document.getElementById("modalBpjs").style.display = "flex";
   }
-}
 
-document.addEventListener("DOMContentLoaded", () => {
-  setTimeout(cekTampilTombolBpjs, 800);
-});
-</script>              
+  function tutupModalBpjs() {
+    document.getElementById("modalBpjs").style.display = "none";
+  }
+
+  function kirimKwitansiBpjs() {
+    var periode = document.getElementById("bpjsPeriode").value;
+    var file = document.getElementById("bpjsFile").files[0];
+    if (!periode || !file) return alert("Pilih periode bulan dan foto kwitansi dulu.");
+    if (file.size > 3 * 1024 * 1024) return alert("Ukuran foto maksimal 3 MB.");
+
+    var u = getUserBpjsAktif();
+    var btn = document.getElementById("btnKirimBpjs");
+    btn.disabled = true;
+    btn.textContent = "Mengirim...";
+
+    var reader = new FileReader();
+    reader.onload = async function () {
+      try {
+        var base64Data = reader.result.split(",")[1];
+        var json = await apiCall({
+          action: "upload_kwitansi_bpjs",
+          periode: periode,
+          id_anggota: u.id_anggota,
+          nama: u.nama,
+          mime_type: file.type,
+          file_base64: base64Data
+        });
+        alert(json.message);
+        if (json.status === "success") tutupModalBpjs();
+      } catch (err) {
+        alert("Gagal mengirim kwitansi. Coba lagi.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Kirim";
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    setTimeout(cekTampilTombolBpjs, 800);
+  });
+</script>
 </body>
 </html>
