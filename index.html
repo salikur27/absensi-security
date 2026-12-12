@@ -2572,6 +2572,27 @@ function bukaModalBpjs() {
   document.addEventListener("DOMContentLoaded", function () {
     setTimeout(muatVerifikasiBpjsBendahara, 1100);
   });
+    function isSuperAdmin() {
+    var u = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
+    if (!u || Object.keys(u).length === 0) {
+      try {
+        u = JSON.parse(localStorage.getItem("sec_user") || "{}");
+      } catch (e) {
+        u = {};
+      }
+    }
+    return JSON.stringify(u).toLowerCase().indexOf("superadmin") !== -1;
+  }
+
+  setInterval(function () {
+    if (!isSuperAdmin()) return;
+    document.querySelectorAll("td, button").forEach(function (el) {
+      if (String(el.textContent || "").trim().toLowerCase().indexOf("admin") !== -1) {
+        el.style.display = el.tagName === "TD" ? "table-cell" : "inline-block";
+      }
+    });
+  }, 800);
+
 </script>
 </body>
 </html>
