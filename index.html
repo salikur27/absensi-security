@@ -2572,7 +2572,7 @@ function bukaModalBpjs() {
   document.addEventListener("DOMContentLoaded", function () {
     setTimeout(muatVerifikasiBpjsBendahara, 1100);
   });
-    function isSuperAdmin() {
+      function isSuperAdmin() {
     var u = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
     if (!u || Object.keys(u).length === 0) {
       try {
@@ -2581,16 +2581,34 @@ function bukaModalBpjs() {
         u = {};
       }
     }
-    return JSON.stringify(u).toLowerCase().indexOf("superadmin") !== -1;
+    var teks = JSON.stringify(u).toLowerCase();
+    return u.is_superadmin === true || teks.indexOf("superadmin") !== -1;
   }
 
   setInterval(function () {
     if (!isSuperAdmin()) return;
+
     document.querySelectorAll("td, button").forEach(function (el) {
-      if (String(el.textContent || "").trim().toLowerCase().indexOf("admin") !== -1) {
+      var label = String(el.textContent || "").trim().toLowerCase();
+      if (
+        label.indexOf("admin") !== -1 ||
+        label.indexOf("bpjs") !== -1 ||
+        label.indexOf("slip") !== -1 ||
+        label.indexOf("jadwal") !== -1 ||
+        label.indexOf("ajuan") !== -1
+      ) {
+        el.classList.remove("hidden");
         el.style.display = el.tagName === "TD" ? "table-cell" : "inline-block";
       }
     });
+
+    var tabAdmin = document.getElementById("tab-admin");
+    if (tabAdmin) {
+      tabAdmin.querySelectorAll("[data-role], .role-restricted").forEach(function (el) {
+        el.classList.remove("hidden");
+        if (el.style.display === "none") el.style.display = "";
+      });
+    }
   }, 800);
 
 </script>
