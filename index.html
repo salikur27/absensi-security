@@ -2482,18 +2482,18 @@ async function hapusHariLibur(tanggal) {
   document.addEventListener("DOMContentLoaded", function () {
     setTimeout(cekTampilTombolBpjs, 800);
   });
-    function isAkunBendaharaBpjs() {
-    var u = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
-    if (!u || Object.keys(u).length === 0) {
-      try {
-        u = JSON.parse(localStorage.getItem("sec_user") || "{}");
-      } catch (e) {
-        u = {};
-      }
-    }
-    var teks = JSON.stringify(u).toLowerCase();
-    return teks.indexOf("bendahara") !== -1;
+      function isAkunBendaharaBpjs() {
+    return !!document.getElementById("tab-admin");
   }
+
+  setInterval(function () {
+    var tabAdmin = document.getElementById("tab-admin");
+    if (!tabAdmin || tabAdmin.classList.contains("hidden")) return;
+    if (!document.getElementById("cardVerifikasiBpjs")) {
+      muatVerifikasiBpjsBendahara();
+    }
+  }, 800);
+
 
   async function muatVerifikasiBpjsBendahara() {
     var lama = document.getElementById("cardVerifikasiBpjs");
